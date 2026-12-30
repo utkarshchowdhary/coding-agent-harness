@@ -1,0 +1,239 @@
+import Anthropic from "@anthropic-ai/sdk";
+import { execFile } from "node:child_process";
+import { lstatSync, realpathSync } from "node:fs";
+import { mkdir, readdir, readFile, writeFile } from "node:fs/promises";
+import { dirname, relative, resolve, sep } from "node:path";
+import { createInterface } from "node:readline/promises";
+
+type Message = Anthropic.Beta.BetaMessageParam;
+type ToolCall = Anthropic.Beta.BetaToolUseBlock;
+type ToolResult = Anthropic.Beta.BetaToolResultBlockParam;
+type Input = Record<string, string>;
+type Tool = { definition: Anthropic.Beta.BetaTool; run: (input: Input) => Promise<string> };
+
+const MODEL = process.env.MODEL ?? "claude-haiku-5-5";
+const ROOT = realpathSync(process.cwd());
+const BASH_TIMEOUT_MS = 60_000;
+const MAX_STEPS = 25;
+const MAX_TOKENS = 300_000;
+const MAX_RESULT_CHARS = 12_000;
+const COMPACT_AT_TOKENS = 90_000;
+const ASK_FIRST = new Set(["write_file", "edit_file", "bash"]);
+
+// Dollars per million tokens. Check the pricing page before you rely on these.
+const PRICES: Record<string, { input: number; cached: number; output: number }> = {
+  "claude-haiku-5-5": { input: 0.1, cached: 0.01, output: 0.5 },
+  "claude-sonnet-5-6": { input: 2, cached: 0.1, output: 10 },
+  "claude-opus-5-6": { input: 4, cached: 0.2, output: 20 },
+};
+
+const SYSTEM = `You are a coding agent working in ${ROOT}.
+Look at files before you change them. Run what you wrote to see that it works.
+When you are done, say what you changed in a sentence or two.`;
+
+const client = new Anthropic();
+const terminal = createInterface({ input: process.stdin, output: process.stdout });
+const messages: Message[] = [];
+
+// --- gates ---
+
+function inside(path: string): string {
+  const full = resolve(ROOT, path);
+  let existing = full;
+  while (!lstatSync(existing, { throwIfNoEntry: false })) existing = dirname(existing);
+  // Resolve symlinks, or a link inside the project could point anywhere.
+  const real = resolve(realpathSync(existing), relative(existing, full));
+  if (real !== ROOT && !real.startsWith(ROOT + sep)) throw new Error(`${path} is outside the working directory`);
+  return real;
+}
+
+async function approved(call: ToolCall): Promise<boolean> {
+  console.log(JSON.stringify(call.input, null, 2));
+  const answer = await terminal.question(`Run ${call.name}? [y/N] `);
+  return answer.trim().toLowerCase() === "y";
+}
+
+function withoutSecrets(env: NodeJS.ProcessEnv): NodeJS.ProcessEnv {
+  return Object.fromEntries(Object.entries(env).filter(([name]) => !/KEY|TOKEN|SECRET|PASSWORD/i.test(name)));
+}
+
+// --- tools ---
+
+function tool(name: string, description: string, params: Input, run: Tool["run"]): Tool {
+  const properties = Object.fromEntries(
+    Object.entries(params).map(([param, about]) => [param, { type: "string", description: about }]),
+  );
+  const input_schema = { type: "object" as const, properties, required: Object.keys(params) };
+  return { definition: { name, description, input_schema }, run };
+}
+
+function shell(command: string): Promise<{ ok: boolean; output: string }> {
+  return new Promise((done) => {
+    const options = { cwd: ROOT, env: withoutSecrets(process.env), timeout: BASH_TIMEOUT_MS, maxBuffer: 10_000_000 };
+    execFile("bash", ["-c", command], options, (error, stdout, stderr) => {
+      const output = stdout + stderr;
+      if (!error) return done({ ok: true, output: output || "(no output)" });
+      const reason = error.killed ? `stopped: ${error.message}` : `exit code ${error.code}`;
+      done({ ok: false, output: `${output}\n(${reason})` });
+    });
+  });
+}
+
+const registry: Tool[] = [
+  tool("read_file", "Read a text file.", { path: "Path relative to the working directory" }, ({ path }) =>
+    readFile(inside(path), "utf8"),
+  ),
+
+  tool("list_files", "List one directory. Directories end in a slash.", { path: "Directory, or . for the root" }, async ({ path }) => {
+    const entries = await readdir(inside(path), { withFileTypes: true });
+    return entries.map((entry) => (entry.isDirectory() ? `${entry.name}/` : entry.name)).join("\n") || "(empty)";
+  }),
+
+  tool(
+    "write_file",
+    "Create a file, or replace all of it. To change part of a file, use edit_file.",
+    { path: "Path relative to the working directory", content: "The whole new content" },
+    async ({ path, content }) => {
+      const file = inside(path);
+      await mkdir(dirname(file), { recursive: true });
+      await writeFile(file, content);
+      return `Wrote ${path}`;
+    },
+  ),
+
+  tool(
+    "edit_file",
+    "Replace one piece of text in a file. old_text must appear exactly once, so include enough lines around it.",
+    { path: "Path relative to the working directory", old_text: "Exact text to replace", new_text: "Text to put there" },
+    async ({ path, old_text, new_text }) => {
+      const file = inside(path);
+      const parts = (await readFile(file, "utf8")).split(old_text);
+      if (old_text === "" || parts.length !== 2) {
+        throw new Error(`old_text must appear exactly once in ${path}. Read the file and try again.`);
+      }
+      await writeFile(file, parts.join(new_text));
+      return `Edited ${path}`;
+    },
+  ),
+
+  tool("bash", "Run a bash command in the working directory. Each call starts a new shell.", { command: "The command" }, async ({ command }) => {
+    const { ok, output } = await shell(command);
+    if (!ok) throw new Error(output);
+    return output;
+  }),
+];
+
+function shorten(text: string): string {
+  if (text.length <= MAX_RESULT_CHARS) return text;
+  // Keep both ends: a file explains itself at the top, a failing command at the bottom.
+  const half = MAX_RESULT_CHARS / 2;
+  const note = `[${text.length - MAX_RESULT_CHARS} characters cut. Use grep or sed -n in bash to read a smaller part.]`;
+  return `${text.slice(0, half)}\n${note}\n${text.slice(-half)}`;
+}
+
+async function runTool(call: ToolCall): Promise<ToolResult> {
+  console.log(`  [${call.name}] ${JSON.stringify(call.input).slice(0, 200)}`);
+  try {
+    const found = registry.find(({ definition }) => definition.name === call.name);
+    if (!found) throw new Error(`There is no tool called ${call.name}`);
+    const input = call.input as Input;
+    for (const param of found.definition.input_schema.required ?? []) {
+      if (typeof input[param] !== "string") throw new Error(`${param} is required and must be a string`);
+    }
+    if (ASK_FIRST.has(call.name) && !(await approved(call))) {
+      throw new Error("The user said no. Ask them what they want instead of trying another way.");
+    }
+    return { type: "tool_result", tool_use_id: call.id, content: shorten(await found.run(input)) };
+  } catch (error) {
+    // The model can recover from an error it can read. A crash ends the task.
+    const content = shorten(error instanceof Error ? error.message : String(error));
+    return { type: "tool_result", tool_use_id: call.id, content, is_error: true };
+  }
+}
+
+// --- the loop ---
+
+type Usage = { tokens: number; cost: number; prompt: number; cached: number };
+
+function measure(usage: Anthropic.Beta.BetaUsage): Usage {
+  const total: Usage = { tokens: 0, cost: 0, prompt: 0, cached: 0 };
+  const price = PRICES[MODEL] ?? { input: NaN, cached: NaN, output: NaN };
+  // Compaction is a separate billed pass that shows up only in iterations.
+  const passes = usage.iterations?.length ? usage.iterations : [usage];
+  for (const pass of passes) {
+    const cached = pass.cache_read_input_tokens ?? 0;
+    const written = pass.cache_creation_input_tokens ?? 0;
+    // input_tokens leaves out cached tokens, so add them back.
+    const prompt = pass.input_tokens + cached + written;
+    const rate = MODEL === "claude-haiku-5-5" && prompt > 100_000 ? 5 : 1;
+    const dollars = (pass.input_tokens + written * 1.25) * price.input + cached * price.cached + pass.output_tokens * price.output;
+    total.tokens += prompt + pass.output_tokens;
+    total.cost += (dollars * rate) / 1_000_000;
+    total.prompt += prompt;
+    total.cached += cached;
+  }
+  return total;
+}
+
+function callModel(tools: Anthropic.Beta.BetaTool[]) {
+  return client.beta.messages.create({
+    model: MODEL,
+    max_tokens: 16000,
+    system: SYSTEM,
+    tools,
+    messages,
+    cache_control: { type: "ephemeral" },
+    betas: ["compact-2026-01-12"],
+    context_management: {
+      edits: [{ type: "compact_20260112", trigger: { type: "input_tokens", value: COMPACT_AT_TOKENS } }],
+    },
+  });
+}
+
+async function runTask(): Promise<string> {
+  const tools = registry.map(({ definition }) => definition);
+  let tokens = 0;
+
+  for (let step = 0; step < MAX_STEPS; step++) {
+    if (tokens >= MAX_TOKENS) return `stopped: used ${tokens} tokens`;
+
+    const response = await callModel(tools);
+    const usage = measure(response.usage);
+    tokens += usage.tokens;
+    console.log(`  (prompt ${usage.prompt} tokens, ${usage.cached} from cache, $${usage.cost.toFixed(5)})`);
+    // The API rejects an empty message, and a refusal can be empty.
+    if (response.content.length > 0) messages.push({ role: "assistant", content: response.content });
+
+    for (const block of response.content) {
+      if (block.type === "text") console.log(block.text);
+    }
+
+    const calls = response.content.filter((block) => block.type === "tool_use");
+    const finished = response.stop_reason !== "tool_use";
+    const results: ToolResult[] = [];
+    for (const call of calls) {
+      // A reply cut off early can hold a half-written call. Answer it, but don't run it.
+      if (finished) results.push({ type: "tool_result", tool_use_id: call.id, content: "Not run: the reply was cut off", is_error: true });
+      else results.push(await runTool(call));
+    }
+    // The API rejects the next request unless every call is answered in this one message.
+    if (results.length > 0) messages.push({ role: "user", content: results });
+
+    if (finished) return response.stop_reason === "end_turn" ? "done" : `stopped: ${response.stop_reason}`;
+  }
+  return `stopped: reached ${MAX_STEPS} steps`;
+}
+
+while (true) {
+  const input = await terminal.question("\nyou> ");
+  if (input === "exit") break;
+  messages.push({ role: "user", content: input });
+  try {
+    console.log(`(${await runTask()})`);
+  } catch (error) {
+    if (!(error instanceof Anthropic.APIError)) throw error;
+    console.log(`(the API call failed: ${error.message})`);
+  }
+}
+
+terminal.close();

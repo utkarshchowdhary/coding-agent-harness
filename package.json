@@ -1,0 +1,22 @@
+{
+  "name": "coding-agent-harness",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "play": "node check/play.ts",
+    "check": "node check/run.ts",
+    "show": "node check/run.ts --show",
+    "test": "node check/run.ts all",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.25.0"
+  },
+  "devDependencies": {
+    "@types/node": "^24.19.5",
+    "typescript": "^7.1.2"
+  }
+}
