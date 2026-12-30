@@ -48,6 +48,12 @@ function drive(file: string, scenario: Scenario, directory: string, url: string)
       child.kill();
     }, TIMEOUT_MS);
 
+    // Piped input isn't echoed, so add it to the output to make it read like a real terminal.
+    const type = (line: string) => {
+      output += `${line}\n`;
+      child.stdin.write(`${line}\n`);
+    };
+
     child.stdin.on("error", () => {});
     child.stderr.on("data", (chunk) => (output += chunk));
     child.stdout.on("data", (chunk) => {
@@ -56,11 +62,11 @@ function drive(file: string, scenario: Scenario, directory: string, url: string)
       // Typing before the agent asks would lose the line, so wait for each prompt.
       if (unread.endsWith("you> ")) {
         unread = "";
-        child.stdin.write(`${tasks.shift() ?? "exit"}\n`);
+        type(tasks.shift() ?? "exit");
       } else if (/y\/n[^\n]*$/i.test(unread)) {
         unread = "";
         approvals += 1;
-        child.stdin.write(`${answers.shift() ?? "y"}\n`);
+        type(answers.shift() ?? "y");
       }
     });
     child.on("close", (code) => {
