@@ -53,6 +53,7 @@ For each step:
 | `my-agent/` | Your version |
 | `playground/` | A small project with a bug, for the agent to work on |
 | `check/` | The checker and the fake Claude API |
+| `scripts/` | The `play` command |
 
 ## Running it for real
 
