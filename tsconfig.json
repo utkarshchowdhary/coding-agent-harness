@@ -9,5 +9,5 @@
     "allowImportingTsExtensions": true,
     "erasableSyntaxOnly": true
   },
-  "include": ["lessons", "check", "scripts", "my-agent"]
+  "include": ["lessons", "check", "scripts"]
 }

@@ -1,6 +1,6 @@
 # Build a coding agent harness
 
-Learn how a coding agent works by building one, a piece at a time. Each step starts with something that breaks and adds the smallest thing that fixes it.
+Learn how a coding agent works by reading one grow, a piece at a time. Each step starts with something that breaks and adds the smallest thing that fixes it.
 
 It follows [How to Build a Coding Agent Harness From an Empty Loop](https://tej.as/blog/how-to-build-a-coding-agent-harness) by Tejas Kumar.
 
@@ -8,7 +8,7 @@ A **harness** is everything around the model that lets it change code safely. Th
 
 ## The steps
 
-| Step | What breaks | What you add |
+| Step | What breaks | What gets added |
 | --- | --- | --- |
 | [0](lessons/00-memory/README.md) | The model remembers nothing | A list of messages |
 | [1](lessons/01-loop/README.md) | It can't see your files | A tool and a loop |
@@ -29,19 +29,20 @@ npm install
 
 For each step:
 
-1. Read its `README.md` in `lessons/`.
-2. Build it in `my-agent/agent.ts`, which you grow from step to step.
-3. Check yours: `npm run check 1 my-agent/agent.ts`
-4. Compare it with that lesson's `solution/`.
+1. Read its `README.md` in `lessons/`, with the code in `solution/` open beside it.
+2. Watch it run: `npm run show 1`
+3. If you like, try its "Break it" changes in `solution/`, then undo them with `git restore lessons`.
 
 | Command | Does |
 | --- | --- |
-| `npm run check 3 [file]` | Tests an agent against steps 0 to 3. Without a file, tests the solution |
-| `npm run show 3 [file]` | The same, and prints every request the agent sent |
-| `npm run play 3 [file]` | Runs an agent for real |
+| `npm run check 3` | Tests the step 3 agent against steps 0 to 3 |
+| `npm run show 3` | The same, and prints every request the agent sent |
+| `npm run play 3` | Runs the step 3 agent for real |
 | `npm test` | Checks every step |
 
-`check` and `show` need no credentials and cost nothing. They run your agent against a small fake of the Claude API that plays a fixed script and rejects broken histories. They test your harness, not the model.
+To run an agent of your own, add its path: `npm run check 3 path/to/agent.ts`
+
+`check` and `show` need no credentials and cost nothing. They run the agent against a small fake of the Claude API that plays a fixed script and rejects broken histories. They test the harness, not the model.
 
 `play` works in `work/`, a copy of `playground/` that is **replaced on every run**.
 
@@ -49,8 +50,7 @@ For each step:
 
 | Folder | Holds |
 | --- | --- |
-| `lessons/` | A lesson and a `solution/` for each step |
-| `my-agent/` | Your version |
+| `lessons/` | A lesson and its finished code, in `solution/`, for each step |
 | `playground/` | A small project with a bug, for the agent to work on |
 | `check/` | The checker and the fake Claude API |
 | `scripts/` | The `play` command |

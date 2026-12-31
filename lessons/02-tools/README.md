@@ -20,18 +20,23 @@ The loop doesn't care what the tools do, so move them into a list. Each entry ho
 
 **`edit_file` must refuse unless `old_text` appears exactly once.** If it appears twice, the model has been vague about which one it meant. If it appears zero times, the model is wrong about what the file says. Either way, an error now beats a quiet wrong edit.
 
-## Build it
+## How it works
 
-1. Write a `tool(name, description, params, run)` helper and build the list with it.
-2. Look tools up by name. An unknown name or a missing argument is an error result, not a crash.
-3. Give `bash` a timeout. Return its output even when the command fails, because that is where the reason is.
-4. Add a short system prompt saying where the agent is working.
+The code is [agent.ts](solution/agent.ts).
+
+1. `tool(name, description, params, run)` builds one entry, so a description can't be added without its function.
+2. `registry` is the list of five.
+3. `runTool` looks a tool up by name. An unknown name or a missing argument is an error result, not a crash.
+4. `shell` stops a command after 60 seconds. When a command fails, its output still goes back, because that is where the reason is.
+5. `SYSTEM` is a short prompt saying where the agent is working and to test what it writes.
+
+See it run:
 
 ```bash
-npm run check 2 my-agent/agent.ts
+npm run show 2
 ```
 
-**This step runs any command the model asks for, without asking you.** Use `npm run play 2`, which starts in a copy of the playground. That protects you from slips, not from every command.
+**This step runs any command the model asks for, without asking you.** With credentials, use `npm run play 2`, which starts in a copy of the playground. That protects you from slips, not from every command.
 
 Try: `add hello.ts that prints today's date, then run it`
 

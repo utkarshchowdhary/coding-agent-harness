@@ -131,6 +131,6 @@ if (which === "all") {
   const step = Number(which);
   process.exitCode = (await checkStep(step, custom ? resolve(custom) : reference(step), show)) ? 0 : 1;
 } else {
-  console.log("Usage: npm run check <0-7> [your-agent.ts]");
+  console.log("Usage: npm run check <0-7> [agent.ts]");
   process.exitCode = 1;
 }

@@ -14,15 +14,19 @@ You can pay less for the repeated part, make it smaller, or replace it.
 
 The order matters. Caching loses nothing. Cutting loses text the model can ask for again. Compaction loses detail for good.
 
-## Build it
+## How it works
 
-1. Switch to `client.beta.messages.create`. Add `cache_control: { type: "ephemeral" }`, `betas: ["compact-2026-01-12"]` and the `compact_20260112` edit under `context_management`.
-2. Shorten results in one place, so failures are covered too. Keep both ends: a failing command explains itself at the bottom.
-3. Print the prompt size, the cached part and the cost after each call.
-4. Keep pushing the whole `response.content`. The summary comes back as a block in it.
+The code is [agent.ts](solution/agent.ts).
+
+1. `callModel` turns on caching with `cache_control`, and compaction with the `compact_20260112` edit. Compaction is a beta feature, so the call goes through `client.beta.messages`.
+2. `shorten` cuts long results. `runTool` uses it for failures too. It keeps both ends, because a failing command explains itself at the bottom.
+3. `measure` works out the prompt size, the cached part and the cost, which are printed after each call.
+4. The whole `response.content` is still pushed. The summary comes back as a block in it.
+
+See it run:
 
 ```bash
-npm run check 4 my-agent/agent.ts
+npm run show 4
 ```
 
 With credentials, run `npm run play 4` and give it a job that needs several calls. Watch the cached number climb.

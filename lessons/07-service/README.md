@@ -23,9 +23,9 @@ Pass those in and the agent no longer knows who is listening.
 
 The client is passed in too, so a local model is a small change.
 
-## Build it
+## How it works
 
-Split your file into `createAgent({ client, model, directory, io, history })` and a terminal. Then add a server in `server.ts` beside it:
+`createAgent({ client, model, directory, io, history, checkCommand })` holds the same loop as step 6. `io` is the `emit` and `approve` pair. The terminal prints events and asks `[y/N]`. The server sends events over HTTP and waits for a request to answer an approval:
 
 | Route | Does |
 | --- | --- |
@@ -34,10 +34,12 @@ Split your file into `createAgent({ client, model, directory, io, history })` an
 | `GET /sessions/:id/events` | Everything so far |
 | `POST /sessions/:id/approvals/:approvalId` with `{ approve }` | Answers an `approval_needed` event |
 
-Save each session to disk so it survives a restart. The server runs shell commands, so listen on `127.0.0.1` and require a token (`HARNESS_TOKEN`). The checker also sets `PORT=0` and reads the address you print.
+Each session is saved to `.sessions/` when a task ends, so it survives a restart. The server runs shell commands, so it listens on `127.0.0.1` only and requires a token (`HARNESS_TOKEN`).
+
+See it run:
 
 ```bash
-npm run check 7 my-agent/terminal.ts    # also starts my-agent/server.ts
+npm run show 7
 ```
 
 ## Run the server

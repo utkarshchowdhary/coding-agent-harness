@@ -9,7 +9,7 @@ const [which, custom] = process.argv.slice(2);
 const lesson = readdirSync(join(REPO, "lessons")).filter((name) => /^\d/.test(name)).sort()[Number(which)];
 
 if (!which || !lesson) {
-  console.log("Usage: npm run play <0-7> [your-agent.ts]");
+  console.log("Usage: npm run play <0-7> [agent.ts]");
   process.exit(1);
 }
 

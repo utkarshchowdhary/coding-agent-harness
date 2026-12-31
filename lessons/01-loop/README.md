@@ -12,25 +12,26 @@ That is all an agent is: **call the model, run what it asks for, send the result
 
 The model never touches your computer. Every action goes through code you wrote, which is why the later steps are possible at all.
 
-## Build it
+## How it works
 
-1. Describe one tool, `read_file`, with a `path` string. Pass it as `tools`.
-2. Put the model call in an inner `while (true)`.
-3. After pushing the reply, stop unless `response.stop_reason === "tool_use"`.
-4. Run every `tool_use` block in the reply.
-5. Push **one** `user` message holding a `tool_result` for **each** call, matched by `tool_use_id`.
-6. If a tool throws, catch it and send the message back with `is_error: true`.
+The code is [agent.ts](solution/agent.ts). To see only what changed: `diff lessons/00-memory/solution/agent.ts lessons/01-loop/solution/agent.ts`
+
+1. `tools` describes one tool, `read_file`. The model sees this description, never your code.
+2. There are now two loops. The outer one waits for you. The inner one waits for the model to finish.
+3. The inner loop ends when `stop_reason` isn't `"tool_use"`, which means the model has stopped asking.
+4. `runTool` runs one call. If it throws, the error becomes a result with `is_error: true`.
+5. All the results go back in **one** `user` message, each matched to its call by `tool_use_id`. The API rejects the next request if a call has no answer.
+
+See it run:
 
 ```bash
-npm run check 1 my-agent/agent.ts
+npm run show 1
 ```
-
-Then read [agent.ts](solution/agent.ts), and see what changed: `diff lessons/00-memory/solution/agent.ts lessons/01-loop/solution/agent.ts`.
 
 ## Break it
 
 - Skip the `tool_result` for a failed read. What does the API say?
-- Run `npm run show 1` and read the requests. Each one contains the one before it. That matters in step 4.
+- Read the requests in `npm run show 1`. Within a task, each one contains the one before it. That matters in step 4.
 
 ## Before you move on
 

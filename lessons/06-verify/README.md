@@ -12,19 +12,22 @@ Let something that can't be persuaded decide when the work is finished. You name
 
 It is the same loop as step 1, one level up: act, look at the result, go again.
 
-## Build it
+## How it works
 
-1. Read a `CHECK_COMMAND` from the environment. The person sets it, not the model.
-2. When the agent finishes and may have changed something, run it.
-3. If it fails, add the output to the history and run the agent again, at most 3 times.
-4. Say plainly which one happened: passed, still failing, or not checked.
+The code is [agent.ts](solution/agent.ts).
+
+1. `CHECK_COMMAND` comes from the environment. The person sets it, not the model.
+2. `verify` runs it when the agent finishes, if a tool that can change things was used.
+3. If the check fails, its output joins the history and the agent runs again, at most 3 times.
+4. The last line says which one happened: passed, still failing, or not checked.
+
+See it run:
 
 ```bash
-npm run check 6 my-agent/agent.ts
-CHECK_COMMAND="node --test" npm run play 6
+npm run show 6
 ```
 
-Try: `the tests fail, fix them`
+With credentials, run `CHECK_COMMAND="node --test" npm run play 6` and try: `the tests fail, fix them`
 
 ## Break it
 

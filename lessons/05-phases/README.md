@@ -15,19 +15,23 @@ Split the job. Give each part to a new agent with an **empty context** and a sho
 
 You already have everything needed. An agent is a function of its messages, its prompt and its tools. Once the loop is a function, starting another agent is one more tool.
 
-## Build it
+## How it works
 
-1. Turn the loop into `runAgent(messages, system, tools, task)`. Return whether it finished, and its last text.
-2. Add a `run_phase` tool with one parameter, `brief`. It calls `runAgent` with one message and returns the text.
-3. If a phase doesn't finish, try it once more.
-4. Don't give phases the `run_phase` tool.
-5. Share one `task` object, so all phases count against the same caps.
+The code is [agent.ts](solution/agent.ts).
+
+1. The loop is now a function, `runAgent(messages, system, tools, task)`. It returns whether it finished, and its last text.
+2. `runPhase` is a tool with one parameter, `brief`. It calls `runAgent` with a list holding only that brief, and returns the text.
+3. A phase that doesn't finish is tried once more.
+4. Phases don't get the `run_phase` tool, so they can't start phases of their own.
+5. Every phase shares one `task` object, so they all count against the same limits.
+
+See it run:
 
 ```bash
-npm run check 5 my-agent/agent.ts
+npm run show 5
 ```
 
-Try: `find the bug in math.ts, then count the lines in package.json`
+With credentials, run `npm run play 5` and try: `find the bug in math.ts, then count the lines in package.json`
 
 ## Break it
 

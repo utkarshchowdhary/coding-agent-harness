@@ -6,28 +6,27 @@ A model is a function. You give it a list of messages and it returns one message
 
 So a chat that seems to remember you is a program that resends everything each time. That program is the harness, and the list is the only memory there is.
 
-## Build it
+## How it works
 
-In `my-agent/agent.ts`:
+The code is [agent.ts](solution/agent.ts), 25 lines.
 
-1. Keep a `messages` array outside the loop.
-2. When the user types something, push it as a `user` message.
-3. Call `client.messages.create` with the model, `max_tokens: 16000` and all the messages.
-4. Push the reply as an `assistant` message. Push the whole `response.content`.
-5. Print the `text` blocks.
+1. `messages` is created once, outside the loop, so it outlives each turn.
+2. What you type is pushed as a `user` message.
+3. `client.messages.create` sends the whole list, every time.
+4. The whole reply, `response.content`, is pushed as an `assistant` message.
+5. Only the `text` blocks are printed.
 
-Keep the `you> ` prompt and the `exit` command. The checker types into them.
+See it run:
 
 ```bash
-npm run check 0 my-agent/agent.ts
-npm run play 0 my-agent/agent.ts     # needs credentials
+npm run show 0
 ```
 
-Then read [agent.ts](solution/agent.ts).
+`request` is what the model was sent. `terminal` is what a person sees. The second request contains the first one.
 
 ## Break it
 
-Move `messages` inside the loop and run the check with `npm run show 0 my-agent/agent.ts`. Look at what the second request contains.
+Move `messages` inside the loop and run `npm run show 0` again. Look at what the second request contains.
 
 ## Before you move on
 
