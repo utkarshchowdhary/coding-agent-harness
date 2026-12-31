@@ -42,12 +42,27 @@ Try: `add hello.ts that prints today's date, then run it`
 
 ## Break it
 
-- Remove the "exactly once" check and run the check again.
-- Replace the split and join with `text.replace(old_text, new_text)`. One check still fails. Why?
+Undo each change with `git restore lessons` before the next one.
 
-<details><summary>Answer</summary>
+### 1. Allow vague edits
 
-`String.replace` gives `$&` and `$1` a special meaning in the new text, so some code would be written wrongly.
+In `edit_file`, delete `|| parts.length !== 2`, then run `npm run show 2`.
+
+<details><summary>What happens and why</summary>
+
+`math.ts` has two functions, `add` with `return a - b` and `multiply` with `return a * b`. The task is to fix `add`, but the model asks to replace `return a`, which matches both. Now both functions are changed, and the result just says `Edited math.ts`. Nothing tells the model that it broke `multiply`.
+
+</details>
+
+### 2. Use the obvious replace
+
+In `edit_file`, change `parts.join(new_text)` to `parts.join(old_text).replace(old_text, new_text)`, then run `npm run show 2`.
+
+<details><summary>What happens and why</summary>
+
+It looks the same, but the edit check fails. `String.replace` gives `$&` and `$1` a special meaning in the new text. `$&` means "the text that was matched".
+
+In this check, the model replaces `a - b` with `a + b /* $& */`. The file ends up with `a + b /* a - b */`, which isn't what the model wrote.
 
 </details>
 

@@ -35,10 +35,33 @@ See it run:
 npm run show 3
 ```
 
+With credentials, run `npm run play 3`, answer `n` to a write, and watch what the model does next.
+
 ## Break it
 
-- With credentials, run `npm run play 3`, answer `n` to a write, and watch what the model does next.
-- Remove the answer to a cut-off call, then run the checks. The failure shows up in the *next* task. Why is that worse?
+Undo each change with `git restore lessons` before the next one.
+
+### 1. Stop asking
+
+In `runTool`, delete the whole `if (ASK_FIRST.has(call.name) ...)` block, then run `npm run show 3`.
+
+<details><summary>What happens and why</summary>
+
+In the check `asks first, and does nothing on no`, the model tries to create a file called `no.txt`, first with `write_file` and then with `bash`. The checker is ready to answer no both times, but it is never asked, and the file is created. The model only ever proposes. That `if` was the one place where you could say no.
+
+</details>
+
+### 2. Leave a cut-off call unanswered
+
+In `runTask`, delete the `if (finished) results.push(...)` line and change `else results.push` below it to `if (!finished) results.push`. Then run `npm run show 3`.
+
+<details><summary>What happens and why</summary>
+
+In the check `does not run a call from a reply that was cut off`, the model's first reply is cut off halfway through a `write_file` call. That task ends with `(stopped: max_tokens)` and nothing looks wrong. The next task, `Try again.`, is rejected by the API because the old call was never answered.
+
+That is worse than failing straight away, because the error appears far from its cause. It is also permanent: the bad message stays in the history, so every later task fails too.
+
+</details>
 
 ## Before you move on
 

@@ -33,7 +33,29 @@ With credentials, run `npm run play 4` and give it a job that needs several call
 
 ## Break it
 
-Put `Date.now()` in the system prompt. The check fails, and in a real run the cached number stays at zero.
+Undo each change with `git restore lessons` before the next one.
+
+### 1. Change the start of the prompt
+
+In `callModel`, change `system: SYSTEM` to ``system: `${SYSTEM} ${Date.now()}` ``, then run `npm run show 4`.
+
+<details><summary>What happens and why</summary>
+
+The check `never changes the start of the prompt` fails: three requests had three different starts. The cache only matches a prompt that is identical from the first byte, and the system prompt comes before every message. So the conversation after it is paid for in full each time.
+
+Adding `Date.now()` to the `SYSTEM` constant instead breaks nothing here. That runs once, when the agent starts, so the text is the same for every call.
+
+</details>
+
+### 2. Keep only the top
+
+In `shorten`, change the last line to ``return `${text.slice(0, MAX_RESULT_CHARS)}\n${note}`;``, then run `npm run show 4`.
+
+<details><summary>What happens and why</summary>
+
+One check runs a command that prints 200,000 characters, then `THE_END`, and then fails. With this change `THE_END` is cut off, so the check `cuts long results` fails. Real commands usually print the reason they failed last, so the model would get thousands of characters and not the part that matters.
+
+</details>
 
 ## Before you move on
 

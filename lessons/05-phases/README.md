@@ -2,7 +2,7 @@
 
 ## What breaks
 
-If each step works 99% of the time, a job of 122 steps finishes 0.99^122 of the time, which is about 29%. A better model moves the 99% a little. The length is what hurts.
+If each step works 99% of the time, a job of 100 steps finishes 0.99^100 of the time, which is about 37%. A better model moves the 99% a little. The length is what hurts.
 
 That sum assumes one bad step ruins the job, which is harsher than real life. The direction is still right: long runs fail more, and their early mistakes stay in the context.
 
@@ -35,7 +35,19 @@ With credentials, run `npm run play 5` and try: `find the bug in math.ts, then c
 
 ## Break it
 
-Give each phase its own fresh counters. What is the most a single task could now cost?
+Undo the change with `git restore lessons` afterwards.
+
+### Give each phase its own limits
+
+In `runPhase`, change `PHASE, registry, task)` to `PHASE, registry, { calls: 0, tokens: 0, cost: 0 })`. Before you run `npm run show 5`, work out the most model calls one task could now make.
+
+<details><summary>What happens and why</summary>
+
+The check `counts phases against the same 25 calls` fails. The agent is still going after 40 requests, where the checker stops it.
+
+The main agent gets 25 calls. If each one starts a phase, and each phase makes two attempts of 25 calls, that is 25 + 25 × 2 × 25 = 1,275 calls. One reply can also start several phases, so even that isn't a real limit. Sharing one `task` object keeps the total at 25 however the work is split.
+
+</details>
 
 ## Before you move on
 

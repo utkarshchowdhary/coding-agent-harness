@@ -26,7 +26,39 @@ npm run show 0
 
 ## Break it
 
-Move `messages` inside the loop and run `npm run show 0` again. Look at what the second request contains.
+Undo each change with `git restore lessons` before the next one.
+
+The replies in `show` are scripted, so they look right even when the agent is broken. Look at the requests instead.
+
+### 1. Forget everything
+
+Move the `const messages` line inside the loop, then run `npm run show 0`.
+
+<details><summary>What happens and why</summary>
+
+The second request holds only `What is my name?`. The list is now created again on every turn, so the name is gone before the model is asked about it.
+
+</details>
+
+### 2. Forget half
+
+Delete the line that saves the reply, `messages.push({ role: "assistant", ... })`, then run `npm run show 0`.
+
+<details><summary>What happens and why</summary>
+
+The second request has both of your messages but not the model's reply. The model only knows what is in the list, so it can't tell what it said.
+
+Your name survives here because you were the one who said it. It goes wrong when the answer depends on something the model said:
+
+```
+you>   Pick a number between 1 and 10.
+model  7
+you>   Double it.
+```
+
+Without the saved reply, the model sees "Pick a number between 1 and 10." and "Double it.", but not the 7. It can't know which number to double.
+
+</details>
 
 ## Before you move on
 

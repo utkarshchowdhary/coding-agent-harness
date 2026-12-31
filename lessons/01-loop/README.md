@@ -28,10 +28,31 @@ See it run:
 npm run show 1
 ```
 
+Within a task, each request contains the one before it. That matters in step 4.
+
 ## Break it
 
-- Skip the `tool_result` for a failed read. What does the API say?
-- Read the requests in `npm run show 1`. Within a task, each one contains the one before it. That matters in step 4.
+Undo each change with `git restore lessons` before the next one.
+
+### 1. Don't answer the call
+
+Delete `messages.push({ role: "user", content: results })`, then run `npm run show 1`.
+
+<details><summary>What happens and why</summary>
+
+The tool runs, but the next request is rejected with `tool_use without a tool_result`, and the agent crashes. The model asked for something and the history shows no answer. The API requires one for every call, in the very next message.
+
+</details>
+
+### 2. Let an error escape
+
+In `runTool`, replace the `return` inside `catch` with `throw error`, then run `npm run show 1`.
+
+<details><summary>What happens and why</summary>
+
+Reading `nope.ts` now crashes the whole agent with `ENOENT`, and there is only one request. The model never hears that the file is missing, so it gets no chance to try another name. The other checks still pass, because nothing fails in them.
+
+</details>
 
 ## Before you move on
 
