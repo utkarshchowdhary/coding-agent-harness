@@ -9,5 +9,5 @@
     "allowImportingTsExtensions": true,
     "erasableSyntaxOnly": true
   },
-  "include": ["lessons", "check", "scripts"]
+  "include": ["lessons", "check", "scripts", "playground"]
 }
