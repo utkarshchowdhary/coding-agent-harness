@@ -28,9 +28,9 @@ Sometimes the model does want to change every match, such as when it renames a v
 
 The code is [agent.ts](solution/agent.ts).
 
-1. `tool(name, description, params, run)` builds one entry, so a description can't be added without its function. An optional last argument lists true/false settings the model may leave out, such as `replace_all`.
+1. `tool(name, description, params, run)` builds one entry, so a description can't be added without its function. In `params`, a plain string describes a required text parameter. Anything else, such as `replace_all`, is written out as an object.
 2. `registry` is the list of five.
-3. `runTool` looks a tool up by name. An unknown name or a missing argument is an error result, not a crash.
+3. `runTool` looks a tool up by name. An unknown name, a missing argument or one of the wrong type is an error result, not a crash.
 4. `shell` stops a command after 60 seconds. When a command fails, its output still goes back, because that is where the reason is.
 5. `SYSTEM` is a short prompt saying where the agent is working and to test what it writes.
 

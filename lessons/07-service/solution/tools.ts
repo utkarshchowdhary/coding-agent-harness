@@ -4,22 +4,26 @@ import { lstatSync, realpathSync } from "node:fs";
 import { mkdir, readdir, readFile, writeFile } from "node:fs/promises";
 import { dirname, relative, resolve, sep } from "node:path";
 
-type Params = Record<string, string>;
+export type Param = { type: "string" | "boolean"; description: string; required?: boolean };
 export type Input = Record<string, any>;
 export type Task = { calls: number; tokens: number; cost: number; changed: boolean };
 export type Tool = {
   definition: Anthropic.Beta.BetaTool;
+  params: Record<string, Param>;
   run: (input: Input, task: Task) => Promise<string>;
 };
 
 const BASH_TIMEOUT_MS = 60_000;
 
-export function tool(name: string, description: string, params: Params, run: Tool["run"], flags: Params = {}): Tool {
-  const describe = (type: string, group: Params) =>
-    Object.entries(group).map(([param, about]) => [param, { type, description: about }]);
-  const properties = Object.fromEntries([...describe("string", params), ...describe("boolean", flags)]);
-  const input_schema = { type: "object" as const, properties, required: Object.keys(params) };
-  return { definition: { name, description, input_schema }, run };
+export function tool(name: string, description: string, params: Record<string, string | Param>, run: Tool["run"]): Tool {
+  // A plain string is short for a required text parameter.
+  const expand = (param: string | Param): Param => (typeof param === "string" ? { type: "string", description: param } : param);
+  const full = Object.fromEntries(Object.entries(params).map(([param, value]) => [param, expand(value)]));
+  // The API wants one list of required names, not a flag on each parameter.
+  const properties = Object.fromEntries(Object.entries(full).map(([param, { required, ...schema }]) => [param, schema]));
+  const required = Object.keys(full).filter((param) => full[param].required !== false);
+  const input_schema = { type: "object" as const, properties, required };
+  return { definition: { name, description, input_schema }, params: full, run };
 }
 
 function withoutSecrets(env: NodeJS.ProcessEnv): NodeJS.ProcessEnv {
@@ -76,7 +80,12 @@ export function codingTools(directory: string): Tool[] {
     tool(
       "edit_file",
       "Replace text in a file. old_text must appear exactly once, so include enough lines around it, or set replace_all.",
-      { path: "Path relative to the working directory", old_text: "Exact text to replace", new_text: "Text to put there" },
+      {
+        path: "Path relative to the working directory",
+        old_text: "Exact text to replace",
+        new_text: "Text to put there",
+        replace_all: { type: "boolean", description: "true to replace every match. Leave it out to replace one", required: false },
+      },
       async ({ path, old_text, new_text, replace_all }) => {
         const file = inside(path);
         const parts = (await readFile(file, "utf8")).split(old_text);
@@ -89,7 +98,6 @@ export function codingTools(directory: string): Tool[] {
         await writeFile(file, parts.join(new_text));
         return `Edited ${path}`;
       },
-      { replace_all: "true to replace every match. Leave it out to replace one" },
     ),
 
     tool("bash", "Run a bash command in the working directory. Each call starts a new shell.", { command: "The command" }, async ({ command }) => {

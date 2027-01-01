@@ -100,8 +100,10 @@ Finish with a note of at most 5 lines: what you found, what you changed, and any
       const found = available.find(({ definition }) => definition.name === call.name);
       if (!found) throw new Error(`There is no tool called ${call.name}`);
       const input = call.input as Input;
-      for (const param of found.definition.input_schema.required ?? []) {
-        if (typeof input[param] !== "string") throw new Error(`${param} is required and must be a string`);
+      for (const [param, { type, required = true }] of Object.entries(found.params)) {
+        const value = input[param];
+        if (value === undefined && required) throw new Error(`${param} is required`);
+        if (value !== undefined && typeof value !== type) throw new Error(`${param} must be a ${type}`);
       }
       if (ASK_FIRST.has(call.name) && !(await io.approve(call.name, input))) {
         throw new Error("The user said no. Ask them what they want instead of trying another way.");

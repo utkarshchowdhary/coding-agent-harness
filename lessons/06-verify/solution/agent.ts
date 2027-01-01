@@ -8,9 +8,13 @@ import { createInterface } from "node:readline/promises";
 type Message = Anthropic.Beta.BetaMessageParam;
 type ToolCall = Anthropic.Beta.BetaToolUseBlock;
 type ToolResult = Anthropic.Beta.BetaToolResultBlockParam;
-type Params = Record<string, string>;
+type Param = { type: "string" | "boolean"; description: string; required?: boolean };
 type Input = Record<string, any>;
-type Tool = { definition: Anthropic.Beta.BetaTool; run: (input: Input, task: Task) => Promise<string> };
+type Tool = {
+  definition: Anthropic.Beta.BetaTool;
+  params: Record<string, Param>;
+  run: (input: Input, task: Task) => Promise<string>;
+};
 type Task = { calls: number; tokens: number; cost: number; changed: boolean };
 type Outcome = { done: boolean; text: string };
 
@@ -69,12 +73,15 @@ function withoutSecrets(env: NodeJS.ProcessEnv): NodeJS.ProcessEnv {
 
 // --- tools ---
 
-function tool(name: string, description: string, params: Params, run: Tool["run"], flags: Params = {}): Tool {
-  const describe = (type: string, group: Params) =>
-    Object.entries(group).map(([param, about]) => [param, { type, description: about }]);
-  const properties = Object.fromEntries([...describe("string", params), ...describe("boolean", flags)]);
-  const input_schema = { type: "object" as const, properties, required: Object.keys(params) };
-  return { definition: { name, description, input_schema }, run };
+function tool(name: string, description: string, params: Record<string, string | Param>, run: Tool["run"]): Tool {
+  // A plain string is short for a required text parameter.
+  const expand = (param: string | Param): Param => (typeof param === "string" ? { type: "string", description: param } : param);
+  const full = Object.fromEntries(Object.entries(params).map(([param, value]) => [param, expand(value)]));
+  // The API wants one list of required names, not a flag on each parameter.
+  const properties = Object.fromEntries(Object.entries(full).map(([param, { required, ...schema }]) => [param, schema]));
+  const required = Object.keys(full).filter((param) => full[param].required !== false);
+  const input_schema = { type: "object" as const, properties, required };
+  return { definition: { name, description, input_schema }, params: full, run };
 }
 
 function shell(command: string): Promise<{ ok: boolean; output: string }> {
@@ -114,7 +121,12 @@ const registry: Tool[] = [
   tool(
     "edit_file",
     "Replace text in a file. old_text must appear exactly once, so include enough lines around it, or set replace_all.",
-    { path: "Path relative to the working directory", old_text: "Exact text to replace", new_text: "Text to put there" },
+    {
+      path: "Path relative to the working directory",
+      old_text: "Exact text to replace",
+      new_text: "Text to put there",
+      replace_all: { type: "boolean", description: "true to replace every match. Leave it out to replace one", required: false },
+    },
     async ({ path, old_text, new_text, replace_all }) => {
       const file = inside(path);
       const parts = (await readFile(file, "utf8")).split(old_text);
@@ -127,7 +139,6 @@ const registry: Tool[] = [
       await writeFile(file, parts.join(new_text));
       return `Edited ${path}`;
     },
-    { replace_all: "true to replace every match. Leave it out to replace one" },
   ),
 
   tool("bash", "Run a bash command in the working directory. Each call starts a new shell.", { command: "The command" }, async ({ command }) => {
@@ -164,8 +175,10 @@ async function runTool(call: ToolCall, available: Tool[], task: Task): Promise<T
     const found = available.find(({ definition }) => definition.name === call.name);
     if (!found) throw new Error(`There is no tool called ${call.name}`);
     const input = call.input as Input;
-    for (const param of found.definition.input_schema.required ?? []) {
-      if (typeof input[param] !== "string") throw new Error(`${param} is required and must be a string`);
+    for (const [param, { type, required = true }] of Object.entries(found.params)) {
+      const value = input[param];
+      if (value === undefined && required) throw new Error(`${param} is required`);
+      if (value !== undefined && typeof value !== type) throw new Error(`${param} must be a ${type}`);
     }
     if (ASK_FIRST.has(call.name) && !(await approved(call))) {
       throw new Error("The user said no. Ask them what they want instead of trying another way.");

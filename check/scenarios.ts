@@ -114,6 +114,8 @@ export const scenarios: Scenario[] = [
       say("Renamed."),
     ],
     expect(run) {
+      const edit = last(run).body.tools.find((tool: { name: string }) => tool.name === "edit_file");
+      assert.deepEqual(edit.input_schema.required, ["path", "old_text", "new_text"]);
       const [renamed, missing] = resultsIn(last(run));
       assert.ok(!renamed.is_error);
       assert.equal(missing.is_error, true);
@@ -134,12 +136,20 @@ export const scenarios: Scenario[] = [
   },
   {
     step: 2,
-    name: "survives an unknown tool and a missing argument",
+    name: "survives an unknown tool and bad arguments",
     tasks: ["Go."],
-    script: [call(["teleport", {}], ["write_file", { path: "empty.txt" }]), say("Sorry.")],
+    script: [
+      call(
+        ["teleport", {}],
+        ["write_file", { path: "empty.txt" }],
+        ["edit_file", { path: "math.ts", old_text: "multiply", new_text: "times", replace_all: "true" }],
+      ),
+      say("Sorry."),
+    ],
     expect(run) {
-      assert.deepEqual(resultsIn(last(run)).map((result) => result.is_error), [true, true]);
+      assert.deepEqual(resultsIn(last(run)).map((result) => result.is_error), [true, true, true]);
       assert.ok(!existsSync(join(run.directory, "empty.txt")));
+      assert.ok(read(run, "math.ts").includes("multiply"));
     },
   },
 
