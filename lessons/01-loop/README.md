@@ -50,7 +50,7 @@ In `runTool`, replace the `return` inside `catch` with `throw error`, then run `
 
 <details><summary>What happens and why</summary>
 
-The model asks for `nope.ts`, a file that doesn't exist. The error now stops the whole program, and the conversation is lost with it. The model never hears that the file is missing, so it gets no chance to try another name.
+The model asks for a file that doesn't exist. The error now stops the whole program, and the conversation is lost with it. The model never hears that the file is missing, so it gets no chance to try another name.
 
 </details>
 
