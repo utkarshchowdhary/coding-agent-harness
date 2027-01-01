@@ -106,6 +106,23 @@ export const scenarios: Scenario[] = [
   },
   {
     step: 2,
+    name: "edits every match when asked to",
+    tasks: ["Rename a to x in the return lines."],
+    script: [
+      call(["edit_file", { path: "math.ts", old_text: "return a", new_text: "return x", replace_all: true }]),
+      call(["edit_file", { path: "math.ts", old_text: "return z", new_text: "return y", replace_all: true }]),
+      say("Renamed."),
+    ],
+    expect(run) {
+      const [renamed, missing] = resultsIn(last(run));
+      assert.ok(!renamed.is_error);
+      assert.equal(missing.is_error, true);
+      assert.ok(read(run, "math.ts").includes("return x - b"));
+      assert.ok(read(run, "math.ts").includes("return x * b"));
+    },
+  },
+  {
+    step: 2,
     name: "reports a failing command with its output",
     tasks: ["Run it."],
     script: [call(["bash", { command: "echo details; exit 3" }]), say("It failed.")],

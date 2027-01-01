@@ -4,7 +4,8 @@ import { lstatSync, realpathSync } from "node:fs";
 import { mkdir, readdir, readFile, writeFile } from "node:fs/promises";
 import { dirname, relative, resolve, sep } from "node:path";
 
-export type Input = Record<string, string>;
+type Params = Record<string, string>;
+export type Input = Record<string, any>;
 export type Task = { calls: number; tokens: number; cost: number; changed: boolean };
 export type Tool = {
   definition: Anthropic.Beta.BetaTool;
@@ -13,10 +14,10 @@ export type Tool = {
 
 const BASH_TIMEOUT_MS = 60_000;
 
-export function tool(name: string, description: string, params: Input, run: Tool["run"]): Tool {
-  const properties = Object.fromEntries(
-    Object.entries(params).map(([param, about]) => [param, { type: "string", description: about }]),
-  );
+export function tool(name: string, description: string, params: Params, run: Tool["run"], flags: Params = {}): Tool {
+  const describe = (type: string, group: Params) =>
+    Object.entries(group).map(([param, about]) => [param, { type, description: about }]);
+  const properties = Object.fromEntries([...describe("string", params), ...describe("boolean", flags)]);
   const input_schema = { type: "object" as const, properties, required: Object.keys(params) };
   return { definition: { name, description, input_schema }, run };
 }
@@ -74,17 +75,21 @@ export function codingTools(directory: string): Tool[] {
 
     tool(
       "edit_file",
-      "Replace one piece of text in a file. old_text must appear exactly once, so include enough lines around it.",
+      "Replace text in a file. old_text must appear exactly once, so include enough lines around it, or set replace_all.",
       { path: "Path relative to the working directory", old_text: "Exact text to replace", new_text: "Text to put there" },
-      async ({ path, old_text, new_text }) => {
+      async ({ path, old_text, new_text, replace_all }) => {
         const file = inside(path);
         const parts = (await readFile(file, "utf8")).split(old_text);
-        if (old_text === "" || parts.length !== 2) {
-          throw new Error(`old_text must appear exactly once in ${path}. Read the file and try again.`);
+        if (old_text === "" || parts.length === 1) {
+          throw new Error(`old_text was not found in ${path}. Read the file and try again.`);
+        }
+        if (parts.length > 2 && replace_all !== true) {
+          throw new Error(`old_text appears ${parts.length - 1} times in ${path}. Include more lines around it, or set replace_all.`);
         }
         await writeFile(file, parts.join(new_text));
         return `Edited ${path}`;
       },
+      { replace_all: "true to replace every match. Leave it out to replace one" },
     ),
 
     tool("bash", "Run a bash command in the working directory. Each call starts a new shell.", { command: "The command" }, async ({ command }) => {

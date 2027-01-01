@@ -15,18 +15,20 @@ The loop would be the same for any kind of agent. These five tools are what make
 | `read_file` | `path` |
 | `list_files` | `path` |
 | `write_file` | `path`, `content` |
-| `edit_file` | `path`, `old_text`, `new_text` |
+| `edit_file` | `path`, `old_text`, `new_text`, and optionally `replace_all` |
 | `bash` | `command` |
 
 **Descriptions are prompts.** They are the only thing the model knows about a tool.
 
-**`edit_file` must refuse unless `old_text` appears exactly once.** If it appears twice, the model has been vague about which one it meant. If it appears zero times, the model is wrong about what the file says. Either way, an error now beats a quiet wrong edit.
+**`edit_file` refuses to guess.** If `old_text` isn't in the file, the model is wrong about what the file says. If it appears more than once, the model hasn't said which one it meant. Either way, an error now beats a quiet wrong edit.
+
+Sometimes the model does want to change every match, such as when it renames a variable. Then it sets `replace_all` to `true`. Changing many places is fine, as long as the model asks for it.
 
 ## How it works
 
 The code is [agent.ts](solution/agent.ts).
 
-1. `tool(name, description, params, run)` builds one entry, so a description can't be added without its function.
+1. `tool(name, description, params, run)` builds one entry, so a description can't be added without its function. An optional last argument lists true/false settings the model may leave out, such as `replace_all`.
 2. `registry` is the list of five.
 3. `runTool` looks a tool up by name. An unknown name or a missing argument is an error result, not a crash.
 4. `shell` stops a command after 60 seconds. When a command fails, its output still goes back, because that is where the reason is.
@@ -48,7 +50,7 @@ Undo each change with `git restore lessons` before the next one.
 
 ### 1. Allow vague edits
 
-In `edit_file`, delete `|| parts.length !== 2`, then run `npm run show 2`.
+In `edit_file`, delete the `if` that checks `replace_all`, then run `npm run show 2`.
 
 <details><summary>What happens and why</summary>
 
@@ -65,6 +67,8 @@ In `edit_file`, change `parts.join(new_text)` to `parts.join(old_text).replace(o
 It looks the same, but it can write the wrong text. `String.replace` gives `$&` and `$1` a special meaning in the new text. `$&` means "the text that was matched".
 
 Here the model replaces `a - b` with `a + b /* $& */`. The file ends up with `a + b /* a - b */`, which isn't what the model wrote.
+
+`replace` also changes only the first match, so `replace_all` stops working too.
 
 </details>
 
