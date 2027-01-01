@@ -1,7 +1,7 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { execFile } from "node:child_process";
 import { mkdir, readdir, readFile, writeFile } from "node:fs/promises";
-import { dirname, resolve } from "node:path";
+import { dirname } from "node:path";
 import { createInterface } from "node:readline/promises";
 
 type Message = Anthropic.MessageParam;
@@ -16,10 +16,9 @@ type Tool = {
 };
 
 const MODEL = process.env.MODEL ?? "claude-haiku-5-5";
-const ROOT = process.cwd();
 const BASH_TIMEOUT_MS = 60_000;
 
-const SYSTEM = `You are a coding agent working in ${ROOT}.
+const SYSTEM = `You are a coding agent working in ${process.cwd()}.
 Look at files before you change them. Run what you wrote to see that it works.
 When you are done, say what you changed in a sentence or two.`;
 
@@ -42,7 +41,7 @@ function tool(name: string, description: string, params: Record<string, string |
 
 function shell(command: string): Promise<{ ok: boolean; output: string }> {
   return new Promise((done) => {
-    const options = { cwd: ROOT, timeout: BASH_TIMEOUT_MS, maxBuffer: 10_000_000 };
+    const options = { timeout: BASH_TIMEOUT_MS, maxBuffer: 10_000_000 };
     execFile("bash", ["-c", command], options, (error, stdout, stderr) => {
       const output = stdout + stderr;
       if (!error) return done({ ok: true, output: output || "(no output)" });
@@ -54,11 +53,11 @@ function shell(command: string): Promise<{ ok: boolean; output: string }> {
 
 const registry: Tool[] = [
   tool("read_file", "Read a text file.", { path: "Path relative to the working directory" }, ({ path }) =>
-    readFile(resolve(ROOT, path), "utf8"),
+    readFile(path, "utf8"),
   ),
 
   tool("list_files", "List one directory. Directories end in a slash.", { path: "Directory, or . for the root" }, async ({ path }) => {
-    const entries = await readdir(resolve(ROOT, path), { withFileTypes: true });
+    const entries = await readdir(path, { withFileTypes: true });
     return entries.map((entry) => (entry.isDirectory() ? `${entry.name}/` : entry.name)).join("\n") || "(empty)";
   }),
 
@@ -67,9 +66,8 @@ const registry: Tool[] = [
     "Create a file, or replace all of it. To change part of a file, use edit_file.",
     { path: "Path relative to the working directory", content: "The whole new content" },
     async ({ path, content }) => {
-      const file = resolve(ROOT, path);
-      await mkdir(dirname(file), { recursive: true });
-      await writeFile(file, content);
+      await mkdir(dirname(path), { recursive: true });
+      await writeFile(path, content);
       return `Wrote ${path}`;
     },
   ),
@@ -84,15 +82,14 @@ const registry: Tool[] = [
       replace_all: { type: "boolean", description: "true to replace every match. Leave it out to replace one", required: false },
     },
     async ({ path, old_text, new_text, replace_all }) => {
-      const file = resolve(ROOT, path);
-      const parts = (await readFile(file, "utf8")).split(old_text);
+      const parts = (await readFile(path, "utf8")).split(old_text);
       if (old_text === "" || parts.length === 1) {
         throw new Error(`old_text was not found in ${path}. Read the file and try again.`);
       }
       if (parts.length > 2 && replace_all !== true) {
         throw new Error(`old_text appears ${parts.length - 1} times in ${path}. Include more lines around it, or set replace_all.`);
       }
-      await writeFile(file, parts.join(new_text));
+      await writeFile(path, parts.join(new_text));
       return `Edited ${path}`;
     },
   ),
