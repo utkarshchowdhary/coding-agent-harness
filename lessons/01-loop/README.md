@@ -6,7 +6,7 @@ Ask step 0 "what does `add` in math.ts do?" It can't know. The model sees only w
 
 ## The idea
 
-The model still only returns messages. But if you describe a tool in the request, it can return a `tool_use` block that means "please run this for me". Your program runs it, puts the answer in the list, and calls the model again.
+The model still only returns messages. But if you describe a tool in the request, it can return a `tool_use` block that means "please run this for me". Your program runs it, puts the answer in the `messages` list, and calls the model again.
 
 That is all an agent is: **call the model, run what it asks for, send the results back, and repeat until it stops asking.**
 
@@ -29,9 +29,19 @@ See it run:
 npm run show 1
 ```
 
-You ask one question, but the model is called at least twice: once to ask for the file, and again to use what came back.
+You ask one question, but the model is called twice. The first time, it asks for the file. Your program reads the file, adds the text to the `messages` list and calls the model again. Now it can answer:
 
-Within a task, each request contains the one before it. That matters in step 4.
+```
+request 1
+  user:      What does add do?
+
+request 2
+  user:      What does add do?
+  assistant: tool_use read_file math.ts
+  user:      tool_result (the text of math.ts)
+```
+
+Request 2 is request 1 with two messages added. Every tool call makes the next request longer, and you pay for all of it again. Step 4 deals with that.
 
 ## Break it
 

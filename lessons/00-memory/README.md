@@ -12,7 +12,7 @@ The code is [agent.ts](solution/agent.ts), 25 lines.
 
 1. `messages` is created once, outside the loop, so it outlives each turn.
 2. What you type is pushed as a `user` message.
-3. `client.messages.create` sends the whole list, every time.
+3. `client.messages.create` sends the whole `messages` list, every time.
 4. The whole reply, `response.content`, is pushed as an `assistant` message.
 5. Only the `text` blocks are printed.
 
@@ -36,7 +36,7 @@ Move the `const messages` line inside the loop, then run `npm run show 0`.
 
 <details><summary>What happens and why</summary>
 
-The second request holds only `What is my name?`. The list is now created again on every turn, so the name is gone before the model is asked about it.
+The second request holds only `What is my name?`. The `messages` list is now created again on every turn, so the name is gone before the model is asked about it.
 
 </details>
 
@@ -46,7 +46,7 @@ Delete the line that saves the reply, `messages.push({ role: "assistant", ... })
 
 <details><summary>What happens and why</summary>
 
-The second request has both of your messages but not the model's reply. The model only knows what is in the list, so it can't tell what it said.
+The second request has both of your messages but not the model's reply. The model only knows what is in the `messages` list, so it can't tell what it said.
 
 Your name survives here because you were the one who said it. It goes wrong when the answer depends on something the model said:
 

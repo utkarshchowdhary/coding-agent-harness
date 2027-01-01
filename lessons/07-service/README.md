@@ -82,7 +82,7 @@ In `runTurn` in [server.ts](solution/server.ts), delete `save(session);`, then r
 
 <details><summary>What happens and why</summary>
 
-The agent writes a file, the server restarts, and then you ask `What did you do?`. The model is sent only that question, not the task, the tool call, the result or its own reply. The history lived in memory and went with the process. It is step 0 again: what isn't in the list doesn't exist for the model.
+The agent writes a file, the server restarts, and then you ask `What did you do?`. The model is sent only that question, not the task, the tool call, the result or its own reply. The history lived in memory and went with the process. It is step 0 again: what isn't in the history doesn't exist for the model.
 
 </details>
 
