@@ -6,7 +6,9 @@ The agent can explain a bug but can't fix it. It has one tool, and adding a seco
 
 ## The idea
 
-The loop doesn't care what the tools do, so move them into a list. Each entry holds a description for the model and a function for you. Nothing in the loop says "coding". These five entries do:
+The loop only runs whatever tool the model asks for. It doesn't need to know what the tool does, so the tools can live in a separate list. Each entry holds a description for the model and a function for your program to run.
+
+The loop would be the same for any kind of agent. These five tools are what make this one a coding agent:
 
 | Tool | Parameters |
 | --- | --- |
