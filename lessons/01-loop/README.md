@@ -50,7 +50,7 @@ In `runTool`, replace the `return` inside `catch` with `throw error`, then run `
 
 <details><summary>What happens and why</summary>
 
-Reading `nope.ts` now crashes the whole agent with `ENOENT`, and there is only one request. The model never hears that the file is missing, so it gets no chance to try another name. The other checks still pass, because nothing fails in them.
+The model asks for `nope.ts`, a file that doesn't exist. The error now stops the whole program, and the conversation is lost with it. The model never hears that the file is missing, so it gets no chance to try another name.
 
 </details>
 

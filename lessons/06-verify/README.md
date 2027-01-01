@@ -39,7 +39,7 @@ In `runTask`, change `await verify(task)` to `"Done"`, then run `npm run show 6`
 
 <details><summary>What happens and why</summary>
 
-In the check `does not believe the model until the check passes`, the model is asked to fix `add`, which subtracts instead of adding. It changes `a - b` to `a - b + 0`, which does nothing, and says `Fixed!`. The agent reports `Done` with the bug still there. Nothing ran the tests, so the claim was the only evidence.
+The model is asked to fix `add`, which subtracts instead of adding. It changes `a - b` to `a - b + 0`, which does nothing, and says `Fixed!`. The agent reports `Done` with the bug still there. Nothing ran the tests, so the claim was the only evidence.
 
 </details>
 

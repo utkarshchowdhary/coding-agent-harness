@@ -82,7 +82,7 @@ In `runTurn` in [server.ts](solution/server.ts), delete `save(session);`, then r
 
 <details><summary>What happens and why</summary>
 
-The check has the agent write a file, restarts the server, and then asks `What did you do?`. The model should be sent five messages: the first task, its tool call, the result, its reply, and the new question. It is sent only the question, so the check fails with `1 !== 5`. The history lived in memory and went with the process. It is step 0 again: what isn't in the list doesn't exist for the model.
+The agent writes a file, the server restarts, and then you ask `What did you do?`. The model is sent only that question, not the task, the tool call, the result or its own reply. The history lived in memory and went with the process. It is step 0 again: what isn't in the list doesn't exist for the model.
 
 </details>
 
@@ -92,7 +92,7 @@ In `handle` in [server.ts](solution/server.ts), delete the line that checks `req
 
 <details><summary>What happens and why</summary>
 
-The server check fails with `201 !== 401`: a request with the wrong token was given a session. Any program on your computer could now start a task and approve its own commands. In the terminal, you were the one answering `[y/N]`. Over HTTP, the token is what shows that it's you.
+A request with the wrong token is now accepted. Any program on your computer could now start a task and approve its own commands. In the terminal, you were the one answering `[y/N]`. Over HTTP, the token is what shows that it's you.
 
 </details>
 

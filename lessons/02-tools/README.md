@@ -60,9 +60,9 @@ In `edit_file`, change `parts.join(new_text)` to `parts.join(old_text).replace(o
 
 <details><summary>What happens and why</summary>
 
-It looks the same, but the edit check fails. `String.replace` gives `$&` and `$1` a special meaning in the new text. `$&` means "the text that was matched".
+It looks the same, but it can write the wrong text. `String.replace` gives `$&` and `$1` a special meaning in the new text. `$&` means "the text that was matched".
 
-In this check, the model replaces `a - b` with `a + b /* $& */`. The file ends up with `a + b /* a - b */`, which isn't what the model wrote.
+Here the model replaces `a - b` with `a + b /* $& */`. The file ends up with `a + b /* a - b */`, which isn't what the model wrote.
 
 </details>
 

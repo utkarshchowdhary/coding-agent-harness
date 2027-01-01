@@ -41,7 +41,7 @@ In `callModel`, change `system: SYSTEM` to ``system: `${SYSTEM} ${Date.now()}` `
 
 <details><summary>What happens and why</summary>
 
-The check `never changes the start of the prompt` fails: three requests had three different starts. The cache only matches a prompt that is identical from the first byte, and the system prompt comes before every message. So the conversation after it is paid for in full each time.
+Every request now starts differently. The cache only matches a prompt that is identical from the first byte, and the system prompt comes before every message. So the conversation after it is paid for in full each time.
 
 Adding `Date.now()` to the `SYSTEM` constant instead breaks nothing here. That runs once, when the agent starts, so the text is the same for every call.
 
@@ -53,7 +53,7 @@ In `shorten`, change the last line to ``return `${text.slice(0, MAX_RESULT_CHARS
 
 <details><summary>What happens and why</summary>
 
-One check runs a command that prints 200,000 characters, then `THE_END`, and then fails. With this change `THE_END` is cut off, so the check `cuts long results` fails. Real commands usually print the reason they failed last, so the model would get thousands of characters and not the part that matters.
+A command prints 200,000 characters, then `THE_END`, and then fails. The model never sees `THE_END`, because only the top was kept. Real commands usually print the reason they failed last, so the model would get thousands of characters and not the part that matters.
 
 </details>
 

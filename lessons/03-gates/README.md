@@ -47,7 +47,7 @@ In `runTool`, delete the whole `if (ASK_FIRST.has(call.name) ...)` block, then r
 
 <details><summary>What happens and why</summary>
 
-In the check `asks first, and does nothing on no`, the model tries to create a file called `no.txt`, first with `write_file` and then with `bash`. The checker is ready to answer no both times, but it is never asked, and the file is created. The model only ever proposes. That `if` was the one place where you could say no.
+The model asks to create a file called `no.txt`, and it is created straight away. The model only ever proposes, and that `if` was your one chance to say no.
 
 </details>
 
@@ -57,7 +57,7 @@ In `runTask`, delete the `if (finished) results.push(...)` line and change `else
 
 <details><summary>What happens and why</summary>
 
-In the check `does not run a call from a reply that was cut off`, the model's first reply is cut off halfway through a `write_file` call. That task ends with `(stopped: max_tokens)` and nothing looks wrong. The next task, `Try again.`, is rejected by the API because the old call was never answered.
+The model's reply is cut off halfway through a `write_file` call. That task ends with `(stopped: max_tokens)` and nothing looks wrong. Your next message, `Try again.`, is rejected by the API because the old call was never answered.
 
 That is worse than failing straight away, because the error appears far from its cause. It is also permanent: the bad message stays in the history, so every later task fails too.
 

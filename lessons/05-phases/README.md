@@ -43,7 +43,7 @@ In `runPhase`, change `PHASE, registry, task)` to `PHASE, registry, { calls: 0, 
 
 <details><summary>What happens and why</summary>
 
-The check `counts phases against the same 25 calls` fails. The agent is still going after 40 requests, where the checker stops it.
+A task that never finishes now runs far past 25 calls, because every phase starts counting from zero.
 
 The main agent gets 25 calls. If each one starts a phase, and each phase makes two attempts of 25 calls, that is 25 + 25 × 2 × 25 = 1,275 calls. One reply can also start several phases, so even that isn't a real limit. Sharing one `task` object keeps the total at 25 however the work is split.
 
