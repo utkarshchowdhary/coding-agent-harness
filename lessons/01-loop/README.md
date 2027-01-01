@@ -2,7 +2,7 @@
 
 ## What breaks
 
-Ask step 0 "what does `add` in math.ts do?" It can't know. It can only return a message, and your file isn't in the messages.
+Ask step 0 "what does `add` in math.ts do?" It can't know. The model sees only what's in the `messages` list, and your file isn't there. It can't open the file either, because all it can do is reply.
 
 ## The idea
 
@@ -16,17 +16,20 @@ The model never touches your computer. Every action goes through code you wrote,
 
 The code is [agent.ts](solution/agent.ts). To see only what changed: `diff lessons/00-memory/solution/agent.ts lessons/01-loop/solution/agent.ts`
 
-1. `tools` describes one tool, `read_file`. The model sees this description, never your code.
-2. There are now two loops. The outer one waits for you. The inner one waits for the model to finish.
-3. The inner loop ends when `stop_reason` isn't `"tool_use"`, which means the model has stopped asking.
-4. `runTool` runs one call. If it throws, the error becomes a result with `is_error: true`.
-5. All the results go back in **one** `user` message, each matched to its call by `tool_use_id`. The API rejects the next request if a call has no answer.
+1. `tools` describes one tool, `read_file`, which takes the path of a file and returns the text inside. The model sees this description, never your code.
+2. A path like `math.ts` is looked up by Node in the folder you started the agent in. Nothing stops the model from asking for a file outside it, such as `../secrets.txt`. Step 3 adds that limit.
+3. There are now two loops. The outer one waits for you. The inner one waits for the model to finish.
+4. The inner loop ends when `stop_reason` isn't `"tool_use"`, which means the model has stopped asking.
+5. When the model asks for a file, `runTool` reads it and returns the text as a `tool_result`. If that fails, the error becomes a result with `is_error: true`.
+6. All the results go back in **one** `user` message, each matched to its call by `tool_use_id`. The role is `user` because that is the side that talks to the model, even when your program is the one talking. The API rejects the next request if a call has no answer.
 
 See it run:
 
 ```bash
 npm run show 1
 ```
+
+You ask one question, but the model is called at least twice: once to ask for the file, and again to use what came back.
 
 Within a task, each request contains the one before it. That matters in step 4.
 
