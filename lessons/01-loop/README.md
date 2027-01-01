@@ -56,10 +56,12 @@ The model asks for a file that doesn't exist. The error now stops the whole prog
 
 ## Before you move on
 
-The model asks for a file that doesn't exist. Why is sending the error back better than stopping?
+Suppose the inner loop ran only once for each message you type. The tool still works. What would using the agent feel like?
 
 <details><summary>Answer</summary>
 
-The model can act on it: list the folder, try another name, or tell you. An error is just another message to it. Only a crash ends the task.
+You'd have to push it along. The model asks for a file, the harness reads it, and then everything stops until you type something like "go on". Only then does the model see the file.
+
+The tool lets the model reach your files. The loop lets it keep working without you.
 
 </details>
