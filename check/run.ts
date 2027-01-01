@@ -16,7 +16,9 @@ type Report = { name: string; error?: string; transcript: string };
 function transcriptOf(requests: Request[], output: string): string {
   const lines = requests.flatMap(({ body }, index) => {
     const shown = body.messages.map((message) => {
-      const parts = blocks(message).map((block) => {
+      // Every fake reply has an empty thinking block, so printing it would say nothing.
+      const visible = blocks(message).filter((block) => block.type !== "thinking");
+      const parts = visible.map((block) => {
         if (block.type === "text") return block.text;
         if (block.type === "tool_use") return `tool_use ${block.name} ${JSON.stringify(block.input)}`;
         if (block.type === "tool_result") return `tool_result${block.is_error ? " (error)" : ""} ${JSON.stringify(textOf(block))}`;

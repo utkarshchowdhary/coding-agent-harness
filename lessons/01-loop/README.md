@@ -37,11 +37,11 @@ request 1
 
 request 2
   user:      What does add do?
-  assistant: tool_use read_file math.ts
+  assistant: tool_use read_file {"path":"math.ts"}
   user:      tool_result (the text of math.ts)
 ```
 
-Request 2 is request 1 with two messages added. Every tool call makes the next request longer, and you pay for all of it again. Step 4 deals with that.
+Request 2 is request 1 plus two messages: the model's request for the file, and the `tool_result` your program sent back. Every tool call makes the next request longer, and you pay for all of it again. Step 4 deals with that.
 
 ## Break it
 
