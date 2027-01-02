@@ -34,6 +34,10 @@ export function shell(command: string, cwd: string): Promise<{ ok: boolean; outp
   return new Promise((done) => {
     // Without a time limit, a command that never ends would hang the agent.
     const options = { cwd, env: withoutSecrets(process.env), timeout: BASH_TIMEOUT_MS, maxBuffer: 10_000_000 };
+    // execFile starts another program and returns without waiting for it. Here it starts bash,
+    // and -c tells bash to run the text in command.
+    // When the command ends, Node calls the function below. stdout and stderr hold what it printed,
+    // and error is set unless it finished with exit code 0, which means success.
     execFile("bash", ["-c", command], options, (error, stdout, stderr) => {
       // Test runners often print failures to stdout, so stderr alone isn't enough.
       const output = stdout + stderr;
