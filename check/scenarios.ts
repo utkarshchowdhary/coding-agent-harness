@@ -110,17 +110,26 @@ export const scenarios: Scenario[] = [
     tasks: ["Rename a to x in the return lines."],
     script: [
       call(["edit_file", { path: "math.ts", old_text: "return a", new_text: "return x", replace_all: true }]),
-      call(["edit_file", { path: "math.ts", old_text: "return z", new_text: "return y", replace_all: true }]),
       say("Renamed."),
     ],
     expect(run) {
       const edit = last(run).body.tools.find((tool: { name: string }) => tool.name === "edit_file");
       assert.deepEqual(edit.input_schema.required, ["path", "old_text", "new_text"]);
-      const [renamed, missing] = resultsIn(last(run));
-      assert.ok(!renamed.is_error);
-      assert.equal(missing.is_error, true);
+      assert.ok(!resultsIn(last(run))[0].is_error);
       assert.ok(read(run, "math.ts").includes("return x - b"));
       assert.ok(read(run, "math.ts").includes("return x * b"));
+    },
+  },
+  {
+    step: 2,
+    name: "reports text that isn't in the file",
+    tasks: ["Rename total to sum everywhere."],
+    script: [
+      call(["edit_file", { path: "math.ts", old_text: "total", new_text: "sum", replace_all: true }]),
+      say("There is no total in math.ts."),
+    ],
+    expect(run) {
+      assert.equal(resultsIn(last(run))[0].is_error, true);
     },
   },
   {
