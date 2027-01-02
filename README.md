@@ -36,7 +36,7 @@ For each step:
 | Command | Does |
 | --- | --- |
 | `npm run check 3` | Tests the step 3 agent against steps 0 to 3 |
-| `npm run show 3` | The same, and prints every request the agent sent |
+| `npm run show 3` | Runs only what step 3 adds, and prints every request the agent sent |
 | `npm run play 3` | Runs the step 3 agent for real |
 | `npm test` | Checks every step |
 

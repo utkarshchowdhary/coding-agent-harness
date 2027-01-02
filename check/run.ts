@@ -103,7 +103,8 @@ async function check(file: string, scenario: Scenario): Promise<Report> {
 }
 
 async function checkStep(step: number, file: string, show: boolean): Promise<boolean> {
-  const queue = scenarios.filter((scenario) => scenario.step <= step);
+  // Show is for reading one step. Check also proves that the earlier steps still work.
+  const queue = scenarios.filter((scenario) => (show ? scenario.step === step : scenario.step <= step));
   const reports: Report[] = [];
   const worker = async () => {
     for (let next = queue.shift(); next; next = queue.shift()) reports.push(await check(file, next));
