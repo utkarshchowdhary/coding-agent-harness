@@ -85,7 +85,9 @@ const registry: Tool[] = [
       replace_all: { type: "boolean", description: "true to replace every match. Leave it out to replace one", required: false },
     },
     async ({ path, old_text, new_text, replace_all }) => {
-      // String.replace could change new_text: it swaps $& for the matched text.
+      // String.replace would rewrite $ codes in new_text:
+      //   "a - b".replace("a - b", "echo $$") gives "echo $"
+      //   "a - b".replace("a - b", "a + b /* $& */") gives "a + b /* a - b */"
       const parts = (await readFile(path, "utf8")).split(old_text);
       if (old_text === "" || parts.length === 1) {
         throw new Error(`old_text was not found in ${path}. Read the file and try again.`);
