@@ -130,9 +130,12 @@ const registry: Tool[] = [
     },
     async ({ path, old_text, new_text, replace_all }) => {
       const file = inside(path);
-      // String.replace would rewrite $ codes in new_text:
-      //   "a - b".replace("a - b", "echo $$") gives "echo $"
-      //   "a - b".replace("a - b", "a + b /* $& */") gives "a + b /* a - b */"
+      // Split on old_text and join with new_text, so new_text replaces old_text exactly as written.
+      // String.replace does the same, unless new_text contains one of these:
+      //   $$ loses a $, so new_text isn't written as given:
+      //     "a - b".replace("a - b", "echo $$") gives "echo $", not "echo $$"
+      //   $& is swapped for old_text, so the text being replaced ends up back in the file:
+      //     "a - b".replace("a - b", "a + b /* $& */") gives "a + b /* a - b */", not "a + b /* $& */"
       const parts = (await readFile(file, "utf8")).split(old_text);
       if (old_text === "" || parts.length === 1) {
         throw new Error(`old_text was not found in ${path}. Read the file and try again.`);
