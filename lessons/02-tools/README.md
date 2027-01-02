@@ -54,7 +54,7 @@ In `edit_file`, delete the `if` that checks `replace_all`, then run `npm run sho
 
 <details><summary>What happens and why</summary>
 
-`math.ts` has two functions, `add` with `return a - b` and `multiply` with `return a * b`. The task is to fix `add`, but the model asks to replace `return a`, which matches both. Now both functions are changed, and the result just says `Edited math.ts`. Nothing tells the model that it broke `multiply`.
+`math.ts` has two functions, `add` with `return a - b` and `multiply` with `return a * b`. The task is to make `add` print its inputs. The model adds the new line before `return a`, which matches both functions. Now `multiply` prints its inputs too, and the result just says `Edited math.ts`. Nothing tells the model that it changed the wrong function as well.
 
 </details>
 
@@ -64,9 +64,9 @@ In `edit_file`, change `parts.join(new_text)` to `parts.join(old_text).replace(o
 
 <details><summary>What happens and why</summary>
 
-It looks the same, but it can write the wrong text. `String.replace` gives `$&` and `$1` a special meaning in the new text. `$&` means "the text that was matched".
+It looks the same, but it can write the wrong text, because `String.replace` gives some `$` combinations in the new text a special meaning.
 
-Here the model replaces `a - b` with `a + b /* $& */`. The file ends up with `a + b /* a - b */`, which isn't what the model wrote.
+Here the model adds `echo $$` to a shell script, where `$$` means the ID of the running process. `String.replace` writes `$$` as a single `$`, so the file ends up with `echo $`. The result still says `Edited run.sh`.
 
 `replace` also changes only the first match, so `replace_all` stops working too.
 

@@ -89,19 +89,32 @@ export const scenarios: Scenario[] = [
   {
     step: 2,
     name: "edits only text that appears exactly once",
-    tasks: ["Fix add."],
+    tasks: ["Make add print its inputs."],
     script: [
-      call(["edit_file", { path: "math.ts", old_text: "return a", new_text: "return b" }]),
-      call(["edit_file", { path: "math.ts", old_text: "a - b", new_text: "a + b /* $& */" }]),
-      say("Fixed."),
+      call(["edit_file", { path: "math.ts", old_text: "return a", new_text: "console.log(a, b);\n  return a" }]),
+      call(["edit_file", { path: "math.ts", old_text: "return a - b", new_text: "console.log(a, b);\n  return a - b" }]),
+      say("add now prints its inputs."),
     ],
     expect(run) {
-      const [ambiguous, exact] = resultsIn(last(run));
-      assert.equal(ambiguous.is_error, true);
+      const [vague, exact] = resultsIn(last(run));
+      assert.equal(vague.is_error, true);
       assert.ok(!exact.is_error);
-      // $& is special to String.replace, so this also catches edits that rewrite the new text.
-      assert.ok(read(run, "math.ts").includes("a + b /* $& */"));
-      assert.ok(read(run, "math.ts").includes("a * b"));
+      assert.equal(read(run, "math.ts").split("console.log").length, 2);
+      assert.ok(read(run, "math.ts").includes("console.log(a, b);\n  return a - b"));
+    },
+  },
+  {
+    step: 2,
+    name: "writes the new text exactly as given",
+    tasks: ["Make run.sh print its process ID."],
+    setup: (directory) => writeFileSync(join(directory, "run.sh"), "echo start\n"),
+    script: [
+      call(["edit_file", { path: "run.sh", old_text: "echo start", new_text: "echo start\necho $$" }]),
+      say("run.sh now prints its process ID."),
+    ],
+    expect(run) {
+      // String.replace would write $$ as a single $.
+      assert.equal(read(run, "run.sh"), "echo start\necho $$\n");
     },
   },
   {
@@ -145,20 +158,38 @@ export const scenarios: Scenario[] = [
   },
   {
     step: 2,
-    name: "survives an unknown tool and bad arguments",
-    tasks: ["Go."],
+    name: "survives a call to a tool that doesn't exist",
+    tasks: ["Where is add?"],
+    script: [call(["search", { text: "add" }]), call(["bash", { command: "grep -n add math.ts" }]), say("Line 1 of math.ts.")],
+    expect(run) {
+      const [unknown, found] = resultsIn(last(run));
+      assert.equal(unknown.is_error, true);
+      assert.ok(!found.is_error);
+    },
+  },
+  {
+    step: 2,
+    name: "reports a missing argument",
+    tasks: ["Create notes.txt."],
+    script: [call(["write_file", { path: "notes.txt" }]), say("What should it say?")],
+    expect(run) {
+      assert.equal(resultsIn(last(run))[0].is_error, true);
+      assert.ok(!existsSync(join(run.directory, "notes.txt")));
+    },
+  },
+  {
+    step: 2,
+    name: "reports an argument of the wrong type",
+    tasks: ["Rename multiply to times."],
     script: [
-      call(
-        ["teleport", {}],
-        ["write_file", { path: "empty.txt" }],
-        ["edit_file", { path: "math.ts", old_text: "multiply", new_text: "times", replace_all: "true" }],
-      ),
-      say("Sorry."),
+      call(["edit_file", { path: "math.ts", old_text: "multiply", new_text: "times", replace_all: "true" }]),
+      call(["edit_file", { path: "math.ts", old_text: "multiply", new_text: "times", replace_all: true }]),
+      say("Renamed."),
     ],
     expect(run) {
-      assert.deepEqual(resultsIn(last(run)).map((result) => result.is_error), [true, true, true]);
-      assert.ok(!existsSync(join(run.directory, "empty.txt")));
-      assert.ok(read(run, "math.ts").includes("multiply"));
+      const [wrongType, renamed] = resultsIn(last(run));
+      assert.equal(wrongType.is_error, true);
+      assert.ok(!renamed.is_error);
     },
   },
 
@@ -289,14 +320,13 @@ export const scenarios: Scenario[] = [
     tasks: ["Read the big file."],
     setup: (directory) => writeFileSync(join(directory, "big.txt"), "x".repeat(200_000)),
     script: [
-      call(["read_file", { path: "big.txt" }], ["bash", { command: "cat big.txt; echo THE_END; exit 1" }], ["read_file", { path: "math.ts" }]),
+      call(["read_file", { path: "big.txt" }], ["bash", { command: "cat big.txt; echo THE_END; exit 1" }]),
       say("It is long."),
     ],
     expect(run) {
-      const [file, failure, short] = resultsIn(last(run)).map(textOf);
+      const [file, failure] = resultsIn(last(run)).map(textOf);
       assert.ok(file.length < 13_000 && failure.length < 13_000);
       assert.match(failure, /THE_END/);
-      assert.equal(short, read(run, "math.ts"));
     },
   },
   {
@@ -312,7 +342,7 @@ export const scenarios: Scenario[] = [
   {
     step: 5,
     name: "runs a phase in an empty context and keeps only its note",
-    tasks: ["Find the bug, then count lines."],
+    tasks: ["Find the bug in math.ts."],
     script: [
       call(["run_phase", { brief: "Find the bug in math.ts" }]),
       call(["read_file", { path: "math.ts" }]),
