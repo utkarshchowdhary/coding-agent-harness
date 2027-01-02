@@ -77,11 +77,14 @@ function tool(name: string, description: string, params: Record<string, string |
 
 function shell(command: string): Promise<{ ok: boolean; output: string }> {
   return new Promise((done) => {
+    // Without a time limit, a command that never ends would hang the agent.
     const options = { cwd: ROOT, env: withoutSecrets(process.env), timeout: BASH_TIMEOUT_MS, maxBuffer: 10_000_000 };
     execFile("bash", ["-c", command], options, (error, stdout, stderr) => {
+      // Test runners often print failures to stdout, so stderr alone isn't enough.
       const output = stdout + stderr;
       if (!error) return done({ ok: true, output: output || "(no output)" });
-      const reason = error.killed ? `stopped: ${error.message}` : `exit code ${error.code}`;
+      // killed means the time ran out.
+      const reason = error.killed ? `stopped after ${BASH_TIMEOUT_MS / 1000} seconds` : `exit code ${error.code}`;
       done({ ok: false, output: `${output}\n(${reason})` });
     });
   });
@@ -120,6 +123,7 @@ const registry: Tool[] = [
     },
     async ({ path, old_text, new_text, replace_all }) => {
       const file = inside(path);
+      // String.replace could change new_text: it swaps $& for the matched text.
       const parts = (await readFile(file, "utf8")).split(old_text);
       if (old_text === "" || parts.length === 1) {
         throw new Error(`old_text was not found in ${path}. Read the file and try again.`);
