@@ -29,7 +29,7 @@ See it run:
 npm run show 4
 ```
 
-With credentials, run `npm run play 4` and give it a job that needs several calls. Watch the cached number climb.
+With an API key, run `npm run play 4` and give it a job that needs several calls. Watch the cached number climb.
 
 ## Break it
 

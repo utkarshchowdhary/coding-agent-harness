@@ -35,7 +35,7 @@ See it run:
 npm run show 3
 ```
 
-With credentials, run `npm run play 3`, answer `n` to a write, and watch what the model does next.
+With an API key, run `npm run play 3`, answer `n` to a write, and watch what the model does next.
 
 ## Break it
 

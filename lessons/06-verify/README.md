@@ -27,11 +27,11 @@ See it run:
 npm run show 6
 ```
 
-With credentials, run `CHECK_COMMAND="node --test" npm run play 6` and try: `the tests fail, fix them`
+With an API key, run `CHECK_COMMAND="node --test" npm run play 6` and try: `the tests fail, fix them`
 
 ## Break it
 
-Undo each change with `git restore lessons playground` before the next one.
+Undo each change with `git restore lessons sample-project` before the next one.
 
 ### 1. Believe the model
 
@@ -45,7 +45,7 @@ The model is asked to fix `add`, which subtracts instead of adding. It changes `
 
 ### 2. Cheat the check
 
-In `playground/math.test.ts`, change the expected `5` to `-1`. Then run `node --test` inside `playground/`.
+In `sample-project/math.test.ts`, change the expected `5` to `-1`. Then run `node --test` inside `sample-project/`.
 
 <details><summary>What happens and why</summary>
 

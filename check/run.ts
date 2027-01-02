@@ -82,7 +82,7 @@ function drive(file: string, scenario: Scenario, directory: string, url: string)
 async function check(file: string, scenario: Scenario): Promise<Report> {
   const name = `${scenario.step}  ${scenario.name}`;
   const directory = realpathSync(mkdtempSync(join(tmpdir(), "harness-check-")));
-  cpSync(join(REPO, "playground"), directory, { recursive: true });
+  cpSync(join(REPO, "sample-project"), directory, { recursive: true });
   scenario.setup?.(directory);
   const api = await startFakeApi(scenario.script);
   const { output, approvals, problem } = await drive(file, scenario, directory, api.url);
@@ -109,7 +109,7 @@ async function checkStep(step: number, file: string, show: boolean): Promise<boo
     for (let next = queue.shift(); next; next = queue.shift()) reports.push(await check(file, next));
   };
   await Promise.all(Array.from({ length: PARALLEL }, worker));
-  if (step === 7) reports.push(await checkServer(join(file, "../server.ts"), join(REPO, "playground")));
+  if (step === 7) reports.push(await checkServer(join(file, "../server.ts"), join(REPO, "sample-project")));
 
   console.log(`\n${file.replace(`${REPO}/`, "")}`);
   for (const { name, error, transcript } of reports.sort((a, b) => a.name.localeCompare(b.name))) {

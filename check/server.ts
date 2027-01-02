@@ -31,10 +31,10 @@ async function stop(child: ChildProcess): Promise<void> {
   await closed;
 }
 
-export async function checkServer(file: string, playground: string) {
+export async function checkServer(file: string, sampleProject: string) {
   const name = "7  serves sessions over HTTP and survives a restart";
   const directory = mkdtempSync(join(tmpdir(), "harness-server-"));
-  cpSync(playground, directory, { recursive: true });
+  cpSync(sampleProject, directory, { recursive: true });
   const api = await startFakeApi([call(["write_file", { path: "hi.txt", content: "hi" }]), say("Wrote it."), say("I wrote hi.txt.")]);
   let running: ChildProcess | undefined;
 

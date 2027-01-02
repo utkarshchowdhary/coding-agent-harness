@@ -40,7 +40,7 @@ See it run:
 npm run show 2
 ```
 
-**This step runs any command the model asks for, without asking you.** To try it with a real model, you need an API key. Use `npm run play 2`, which starts the agent in `work/`, a throwaway copy of the playground. If the model breaks files there, nothing is lost. But a command can still reach outside that folder, such as `rm -rf ~/Documents`, and nothing in this step stops it.
+**This step runs any command the model asks for, without asking you.** To try it with a real model, you need an API key. Use `npm run play 2`, which starts the agent in `playground/`, a throwaway copy of `sample-project/`. If the model breaks files there, nothing is lost. But a command can still reach outside that folder, such as `rm -rf ~/Documents`, and nothing in this step stops it.
 
 Try: `add hello.ts that prints today's date, then run it`
 

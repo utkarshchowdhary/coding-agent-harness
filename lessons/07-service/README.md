@@ -45,7 +45,7 @@ npm run show 7
 ## Run the server
 
 ```bash
-mkdir -p work && cp playground/* work/ && cd work
+mkdir -p playground && cp sample-project/* playground/ && cd playground
 HARNESS_TOKEN=dev node ../lessons/07-service/solution/server.ts
 ```
 

@@ -44,14 +44,14 @@ To run an agent of your own, add its path: `npm run check 3 path/to/agent.ts`
 
 `check` and `show` need no credentials and cost nothing. They run the agent against a small fake of the Claude API that plays a fixed script and rejects broken histories. They test the harness, not the model.
 
-`play` works in `work/`, a copy of `playground/` that is **replaced on every run**.
+`play` works in `playground/`, a copy of `sample-project/` that is **replaced on every run**.
 
 ## What is in the repo
 
 | Folder | Holds |
 | --- | --- |
 | `lessons/` | A lesson and its finished code, in `solution/`, for each step |
-| `playground/` | A small project with a bug, for the agent to work on |
+| `sample-project/` | A small project with a bug, for the agent to work on |
 | `check/` | The checker and the fake Claude API |
 | `scripts/` | The `play` command |
 

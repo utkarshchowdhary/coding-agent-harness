@@ -31,7 +31,7 @@ See it run:
 npm run show 5
 ```
 
-With credentials, run `npm run play 5` and try: `find the bug in math.ts, then count the lines in package.json`
+With an API key, run `npm run play 5` and try: `find the bug in math.ts, then count the lines in package.json`
 
 ## Break it
 
