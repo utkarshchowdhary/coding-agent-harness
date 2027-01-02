@@ -94,7 +94,7 @@ function shell(command: string): Promise<{ ok: boolean; output: string }> {
       // Test runners often print failures to stdout, so stderr alone isn't enough.
       const output = stdout + stderr;
       if (!error) return done({ ok: true, output: output || "(no output)" });
-      // killed means the time ran out.
+      // killed is true only when the time ran out. Too much output also stops the command, but sets code instead.
       const reason = error.killed ? `stopped after ${BASH_TIMEOUT_MS / 1000} seconds` : `exit code ${error.code}`;
       done({ ok: false, output: `${output}\n(${reason})` });
     });
